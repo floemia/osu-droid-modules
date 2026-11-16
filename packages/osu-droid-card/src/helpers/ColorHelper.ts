@@ -1,4 +1,19 @@
-import { createCanvas, Image, loadImage } from "@napi-rs/canvas";
+import { createCanvas, Image, loadImage } from '@napi-rs/canvas';
+
+/**
+ * Color information derived from an image.
+ */
+export interface AccentColorInfo {
+  /**
+   * The accent color of the image.
+   */
+  accent: string;
+
+  /**
+   * How saturated the image is, from 0 (grayscale) to 1 (fully saturated).
+   */
+  saturation_index: number;
+}
 
 /**
  * Helps with color related operations.
@@ -16,45 +31,77 @@ export abstract class ColorHelper {
    * Retrieves the dominant color from an image.
    * @param source URL or buffer of the image.
    */
-  static async getDominantColor(
-    source: string | Image | ArrayBufferLike | Buffer<ArrayBufferLike>,
-  ): Promise<string> {
+  static async getDominantColor(source: string | Image | ArrayBufferLike | Buffer<ArrayBufferLike>): Promise<string> {
     const canvas = createCanvas(1, 1);
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext('2d');
     try {
       const image = await loadImage(source);
       ctx.drawImage(image, 0, 0, 1, 1);
 
       const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
-      const toHex = (n: number) => n.toString(16).padStart(2, "0");
+      const toHex = (n: number) => n.toString(16).padStart(2, '0');
 
       return `#${toHex(r!)}${toHex(g!)}${toHex(b!)}`;
     } catch {
-      return "#ffffff";
+      return '#ffffff';
     }
+  }
+
+  /**
+   * Retrieves the accent color and saturation index from an image.
+   *
+   * The accent is the dominant color of the image, brightened until it is no longer dark.
+   * Saturation is only increased in proportion to how saturated the image already is.
+   * @param source URL or buffer of the image.
+   */
+  static async getAccentColorInfo(
+    source: string | Image | ArrayBufferLike | Buffer<ArrayBufferLike>,
+  ): Promise<AccentColorInfo> {
+    let color = await this.getDominantColor(source);
+    const saturation_index = this.getSaturationIndex(color);
+
+    while (this.isDark(color)) {
+      const brighter = this.adjustBrightness(color, 40);
+      if (brighter == color) break;
+      color = brighter;
+    }
+
+    return {
+      accent: this.adjustSaturation(color, 75 * saturation_index),
+      saturation_index,
+    };
   }
 
   /**
    * Retrieves the accent color from an image.
    *
    * This is the dominant color of the image, brightened until it is no longer dark.
+   * Saturation is only increased in proportion to how saturated the image already is.
    * @param source URL or buffer of the image.
    */
-  static async getAccentColor(
-    source: string | Image | ArrayBufferLike | Buffer<ArrayBufferLike>,
-  ): Promise<string> {
-    let color = await this.getDominantColor(source);
+  static async getAccentColor(source: string | Image | ArrayBufferLike | Buffer<ArrayBufferLike>): Promise<string> {
+    return (await this.getAccentColorInfo(source)).accent;
+  }
 
-    while (this.isDark(color)) {
-      const brighter = ColorHelper.adjustSaturation(
-        this.adjustBrightness(color, 40),
-        5,
-      );
-      if (brighter === color) break;
-      color = brighter;
-    }
+  /**
+   * Returns how saturated a color is, from 0 (grayscale) to 1 (fully saturated).
+   * @param color The color as a hex string (e.g., '#rrggbb').
+   */
+  static getSaturationIndex(color: string): number {
+    const hex = color.replace('#', '');
+    const r = parseInt(hex.substring(0, 2), 16) / 255;
+    const g = parseInt(hex.substring(2, 4), 16) / 255;
+    const b = parseInt(hex.substring(4, 6), 16) / 255;
 
-    return color;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+
+    if (max == min) return 0;
+
+    const lightness = (max + min) / 2;
+    const delta = max - min;
+
+    return lightness > 0.5 ? delta / (2 - max - min) : delta / (max + min);
   }
 
   /**
@@ -62,7 +109,7 @@ export abstract class ColorHelper {
    * @param color The color as a hex string (e.g., '#rrggbb').
    */
   static isDark(color: string): boolean {
-    const hex = color.replace("#", "");
+    const hex = color.replace('#', '');
     const r = parseInt(hex.substring(0, 2), 16);
     const g = parseInt(hex.substring(2, 4), 16);
     const b = parseInt(hex.substring(4, 6), 16);
@@ -80,7 +127,7 @@ export abstract class ColorHelper {
    *                Positive values brighten, negative values darken.
    */
   static adjustBrightness(color: string, percent: number): string {
-    const hex = color.replace("#", "");
+    const hex = color.replace('#', '');
     const r = parseInt(hex.substring(0, 2), 16);
     const g = parseInt(hex.substring(2, 4), 16);
     const b = parseInt(hex.substring(4, 6), 16);
@@ -98,8 +145,7 @@ export abstract class ColorHelper {
       }
     };
 
-    const toHex = (n: number) =>
-      Math.min(Math.max(n, 0), 255).toString(16).padStart(2, "0");
+    const toHex = (n: number) => Math.min(Math.max(n, 0), 255).toString(16).padStart(2, '0');
 
     return `#${toHex(adjust(r))}${toHex(adjust(g))}${toHex(adjust(b))}`;
   }
@@ -111,7 +157,7 @@ export abstract class ColorHelper {
    *                Positive values increase saturation, negative values decrease it (towards grayscale).
    */
   static adjustSaturation(color: string, percent: number): string {
-    const hex = color.replace("#", "");
+    const hex = color.replace('#', '');
     let r = parseInt(hex.substring(0, 2), 16) / 255;
     let g = parseInt(hex.substring(2, 4), 16) / 255;
     let b = parseInt(hex.substring(4, 6), 16) / 255;
@@ -175,7 +221,7 @@ export abstract class ColorHelper {
     const toHex = (n: number) =>
       Math.round(Math.min(Math.max(n, 0), 1) * 255)
         .toString(16)
-        .padStart(2, "0");
+        .padStart(2, '0');
 
     return `#${toHex(rOut)}${toHex(gOut)}${toHex(bOut)}`;
   }

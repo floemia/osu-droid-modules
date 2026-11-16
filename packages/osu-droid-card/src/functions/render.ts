@@ -118,13 +118,13 @@ export async function render(user: DroidUser, beatmaps?: MapInfo[]) {
   // get banner, if the user has one
   const banner = await getUserBanner(user.id);
 
-  // get accent color, preferring the banner over the avatar
-  const accent = await ColorHelper.getAccentColor(banner ?? avatar);
+  // get accent color and saturation index, preferring the banner over the avatar
+  const { accent, saturation_index } = await ColorHelper.getAccentColorInfo(banner ?? avatar);
 
   // get bg
   const bg = await CanvasHelper.tintImage(
     path.join(assets, './background/background2.png'),
-    ColorHelper.adjustSaturation(ColorHelper.adjustBrightness(accent, -95), 40),
+    ColorHelper.adjustSaturation(ColorHelper.adjustBrightness(accent, -95), 75 * saturation_index),
     0.5,
   );
   // clip everything to round rect aka final image rounded corner
@@ -165,6 +165,29 @@ export async function render(user: DroidUser, beatmaps?: MapInfo[]) {
   const bg_width = 1920;
   const bg_height = 629;
   const bg_radius = 90;
+  const blurred_bg = createCanvas(canvas.width, canvas.height);
+  const blurred_bg_ctx = blurred_bg.getContext('2d');
+  blurred_bg_ctx.filter = 'blur(24px)';
+  blurred_bg_ctx.drawImage(canvas, 0, 0);
+  blurred_bg_ctx.filter = 'none';
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(bg_x, bg_y, bg_width, bg_height, bg_radius);
+  ctx.clip();
+  ctx.drawImage(blurred_bg, 0, 0);
+  ctx.restore();
+
+  // brighten the container when the background behind it is too dark
+  const container_sample = createCanvas(1, 1);
+  const container_sample_ctx = container_sample.getContext('2d');
+  container_sample_ctx.drawImage(blurred_bg, bg_x, bg_y, bg_width, bg_height, 0, 0, 1, 1);
+  const [r = 0, g = 0, b = 0] = container_sample_ctx.getImageData(0, 0, 1, 1).data;
+  const container_brightness = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  const container_fill = container_brightness < 0.1 ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.4)';
+
+  // draw background of second section
+  ctx.fillStyle = container_fill;
   CanvasHelper.roundFillRect(ctx, bg_x, bg_y, bg_width, bg_height, bg_radius);
 
   // draw gradient

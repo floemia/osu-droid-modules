@@ -1,9 +1,25 @@
-import { DroidAPI, ScoreResponse, ScoreSearchResponse } from '@floemia/osu-droid-api';
+import { DroidAPI, MapLeaderboardScore, ScoreResponse, ScoreSearchResponse } from '@floemia/osu-droid-api';
 import { Score, ScoreCreationParameters } from '@floemia/osu-droid-base';
-import { Accuracy, MapInfo } from '@rian8337/osu-base';
+import { Accuracy, MapInfo, ScoreRank } from '@rian8337/osu-base';
 import { ReplayAnalyzer } from '@rian8337/osu-droid-replay-analyzer';
 import { ScoreSearchParameters } from '@structures/parameters';
 import { DroidUser } from '~DroidUser';
+
+/**
+ * An accuracy whose value is known, but whose hit counts are unknown.
+ */
+class MapLeaderboardAccuracy extends Accuracy {
+  private readonly percent: number;
+
+  constructor(percent: number) {
+    super({ n300: 0 });
+    this.percent = percent;
+  }
+
+  override get value(): number {
+    return this.percent;
+  }
+}
 
 /**
  * A class representing an osu!droid score from the main server.
@@ -26,8 +42,10 @@ export class DroidScore extends Score {
 
   /**
    * The `Date` the score was set at.
+   *
+   * Not available for scores retrieved from a beatmap's leaderboard.
    */
-  played_at: Date;
+  declare played_at?: Date;
 
   /**
    * The replay of the score.
@@ -41,7 +59,6 @@ export class DroidScore extends Score {
     this.id = input.id!;
     this.uid = input.uid!;
     this.username = input.username!;
-    this.played_at = input.played_at!;
   }
 
   /**
@@ -102,6 +119,41 @@ export class DroidScore extends Score {
       slider_repeat_hits: response.SliderRepeatHit,
       slider_tick_hits: response.SliderTickHit,
     });
+  }
+
+  /**
+   * Creates a new `DroidScore` instance from a beatmap leaderboard response.
+   * @param response The score data, found in the `/game/leaderboard` endpoint.
+   * @param hash The MD5 hash of the beatmap.
+   * @param map The beatmap's information, if available.
+   */
+  static fromAPIMapLeaderboardResponse(
+    response: MapLeaderboardScore,
+    hash: string,
+    map?: MapInfo<true> | null,
+  ): DroidScore {
+    const uid = Number(response.AvatarUrl.match(/\/userid\/(\d+)/)?.[1]);
+    const score = new DroidScore({
+      uid,
+      username: response.Username,
+      id: response.ScoreId,
+      total_score: response.MapTotalScore,
+      pp: response.MapPP,
+      rank: response.MapRank as ScoreRank,
+      accuracy: map
+        ? Accuracy.fromPercent(response.MapAccuracy * 100, map.objects)
+        : new MapLeaderboardAccuracy(response.MapAccuracy),
+      max_combo: response.MapCombo,
+      beatmapOrHash: hash,
+      mods: response.Mods,
+    });
+
+    if (map) {
+      score.map_info = map;
+      score.beatmap = map.beatmap;
+    }
+
+    return score;
   }
 
   /**

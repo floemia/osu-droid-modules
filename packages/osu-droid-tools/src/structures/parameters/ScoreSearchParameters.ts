@@ -50,4 +50,9 @@ export interface MapLeaderboardParameters extends Omit<ScoreSearchParameters, 'b
    * Order scores by: `score`, `pp`. Defaults to `score`.
    */
   order?: 'score' | 'pp';
+
+  /**
+   * If present, it will include this user's personal best score.
+   */
+  user: DroidUser | number;
 }

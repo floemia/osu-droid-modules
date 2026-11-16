@@ -89,13 +89,12 @@ for (const user of leaderboard) {
 - #### Get the leaderboard of a beatmap
 
 ```ts
-const map_lb = DroidServer.getMapLeaderboard({
+const map_lb = await DroidServer.getMapLeaderboard({
   beatmapOrHash: map || '044004849f25542e49179611544e1e00',
-  order: 'pp' || 'score' || 'sid' || 'date', // defaults to highest 'pp' first
+  order: 'score' || 'pp', // defaults to 'score'
+  user: user || 177955,
 });
+
+console.log(map_lb.leaderboard); // the top 50 scores
+console.log(map_lb.personal_best); // the user's personal best, or null if they have no score
 ```
-
-## to do:
-
-- [x] global/regional user leaderboard support
-- [ ] add other server related methods
