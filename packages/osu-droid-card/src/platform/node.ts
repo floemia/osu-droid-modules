@@ -6,10 +6,6 @@ const assets = path.join(__dirname, '../assets');
 
 let fontsRegistered: Promise<void> | undefined;
 
-/**
- * The Node.js implementation of the card platform, backed by
- * `@napi-rs/canvas`.
- */
 export const nodePlatform: CardPlatform = {
   createCanvas(width, height) {
     return createCanvas(width, height);

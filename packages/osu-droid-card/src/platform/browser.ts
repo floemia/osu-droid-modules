@@ -125,9 +125,6 @@ async function encodeCanvas(canvas: Canvas): Promise<Uint8Array> {
   return new Uint8Array(await blob.arrayBuffer());
 }
 
-/**
- * The browser implementation of the card platform, backed by the HTML canvas.
- */
 export const browserPlatform: CardPlatform = {
   createCanvas,
 
@@ -140,16 +137,11 @@ export const browserPlatform: CardPlatform = {
   },
 
   beatmapCoverUrl(beatmapSetId) {
-    // assets.ppy.sh does not send CORS headers, so route the image through a
-    // proxy that does. Without this, drawing the cover taints the canvas and
-    // the resulting card cannot be exported.
     return `https://images.weserv.nl/?url=${encodeURIComponent(
       `assets.ppy.sh/beatmaps/${beatmapSetId}/covers/cover.jpg`,
     )}`;
   },
 
-  // The official osu! API does not send CORS headers, so it cannot be reached
-  // from the browser. Beatmaps are fetched from the public mirror instead.
   canUseOsuApi: false,
 
   registerFonts,
