@@ -1,0 +1,42 @@
+{
+  "name": "@floemia/osu-droid-rx-tools",
+  "version": "1.5.2",
+  "description": "A module that turns osudroid!rx API responses into functional instances.",
+  "homepage": "https://github.com/floemia/osu-droid-modules/tree/master/packages/osu-droid-rx-tools",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsdown src/index.ts --clean",
+    "update-pp": "npm i @rian8337/osu-base@beta @rian8337/osu-difficulty-calculator@beta @rian8337/osu-droid-replay-analyzer@beta"
+  },
+  "keywords": [
+    "api",
+    "osu",
+    "osu-droid",
+    "relax",
+    "utils"
+  ],
+  "author": "floemia",
+  "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/floemia/osu-droid-modules.git"
+  },
+  "bugs": {
+    "url": "https://github.com/floemia/osu-droid-modules/issues"
+  },
+  "type": "commonjs",
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@floemia/osu-droid-base": "^1.3.3",
+    "@floemia/osu-droid-rx-api": "^1.3.3",
+    "@rian8337/osu-base": "^4.0.0-beta.103",
+    "@rian8337/osu-difficulty-calculator": "^4.0.0-beta.103",
+    "@rian8337/osu-droid-replay-analyzer": "^4.0.0-beta.103"
+  }
+}

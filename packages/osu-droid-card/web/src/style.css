@@ -124,8 +124,22 @@ label {
   box-shadow: none;
 }
 
-input {
-  width: 100%;
+.user-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.user-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.user-row select {
+  flex: none;
+}
+
+input,
+select {
   padding: 0.8rem 1rem;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 0.75rem;
@@ -138,12 +152,22 @@ input {
     box-shadow 150ms ease;
 }
 
-input:focus {
+input {
+  width: 100%;
+}
+
+select {
+  cursor: pointer;
+}
+
+input:focus,
+select:focus {
   border-color: #ffd2ff;
   box-shadow: 0 0 0 3px rgba(22, 22, 22 0.2);
 }
 
-input:disabled {
+input:disabled,
+select:disabled {
   opacity: 0.6;
 }
 

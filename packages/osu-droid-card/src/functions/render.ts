@@ -1,8 +1,9 @@
-import { DroidScore, DroidUser } from '@floemia/osu-droid-tools';
+import type { Score, User } from '@floemia/osu-droid-base';
 import { MapInfo } from '@rian8337/osu-base';
 import { CanvasHelper } from '../helpers/CanvasHelper';
 import { ColorHelper } from '../helpers/ColorHelper';
 import { DroidHelper } from '../helpers/DroidHelper';
+
 import {
   assetPath,
   beatmapCoverUrl,
@@ -10,6 +11,7 @@ import {
   createCanvas,
   encodeCanvas,
   loadImage,
+  proxyImageUrl,
   registerFonts,
   resizeImage,
   type Image,
@@ -39,6 +41,26 @@ function fitText(ctx: SKRSContext2D, text: string, maxWidth: number): string {
 }
 
 /**
+ * The beatmap information needed to render a score row.
+ */
+interface BeatmapSummary {
+  /**
+   * The title of the beatmap.
+   */
+  title: string;
+
+  /**
+   * The difficulty name of the beatmap.
+   */
+  version: string;
+
+  /**
+   * The ID of the beatmapset containing the beatmap.
+   */
+  set_id: number;
+}
+
+/**
  * Fetches a beatmap's information, falling back to the mirrored osu! API when
  * the osu! API is unavailable or no API key is set.
  */
@@ -47,26 +69,52 @@ async function fetchMapInfo(hash: string): Promise<MapInfo | null> {
     try {
       const map = await MapInfo.getInformation(hash, false);
       if (map) return map;
-    } catch {
-      // The osu! API is unavailable, e.g. because no API key was set.
-    }
+    } catch {}
   }
 
   return HinaiAPI.getBeatmap(hash);
 }
 
 /**
+ * Converts a `MapInfo` to the data needed to render a score row.
+ */
+function fromMapInfo(map: MapInfo): BeatmapSummary {
+  return {
+    title: map.title,
+    version: map.version,
+    set_id: map.beatmapSetId,
+  };
+}
+
+/**
+ * Gets the beatmap data embedded in a score, if it has any.
+ *
+ * Scores from the osudroid!rx API already carry their `BeatmapData`, so no
+ * request is needed for them.
+ */
+function fromEmbeddedBeatmap(score: Score): BeatmapSummary | null {
+  const data = (score as Score & { beatmap_data?: BeatmapSummary }).beatmap_data;
+  if (!data) return null;
+
+  return {
+    title: data.title,
+    version: data.version,
+    set_id: data.set_id,
+  };
+}
+
+/**
  * Resolves the beatmap of a score.
  *
- * The beatmap is taken from the score itself or from the passed beatmaps. If
- * neither is available, it is fetched from the osu! API (or the mirrored osu!
- * API) using the score's hash and cached for later renders.
+ * The beatmap is taken from the score itself. If it is not available, it is
+ * fetched from the osu! API (or the mirrored osu! API) using the score's hash
+ * and cached for later renders.
  */
-async function resolveBeatmap(score: DroidScore, beatmaps?: MapInfo[]): Promise<MapInfo | null> {
-  if (score.map_info) return score.map_info;
+async function resolveBeatmap(score: Score): Promise<BeatmapSummary | null> {
+  const embedded = fromEmbeddedBeatmap(score);
+  if (embedded) return embedded;
 
-  const passed = beatmaps?.find((beatmap) => beatmap.hash === score.hash);
-  if (passed) return passed;
+  if (score.map_info) return fromMapInfo(score.map_info);
 
   let pending = map_info_cache.get(score.hash);
   if (!pending) {
@@ -74,16 +122,16 @@ async function resolveBeatmap(score: DroidScore, beatmaps?: MapInfo[]): Promise<
     map_info_cache.set(score.hash, pending);
   }
 
-  return pending;
+  const map = await pending;
+  return map ? fromMapInfo(map) : null;
 }
 
 /**
  * Loads the cover of a beatmap, caching it by beatmap set ID.
  */
-async function getBeatmapCover(map: MapInfo | null) {
-  const set_id = map?.beatmapSetId;
+async function getBeatmapCover(map: BeatmapSummary | null) {
+  const set_id = map?.set_id;
   if (!set_id) return null;
-
   let pending = map_cover_cache.get(set_id);
   if (!pending) {
     pending = loadImage(beatmapCoverUrl(set_id)).catch(() => loadImage(assetPath('./fallback/default-bg@2x.png')));
@@ -96,13 +144,19 @@ async function getBeatmapCover(map: MapInfo | null) {
 /**
  * Loads the banner of a user, if they have one.
  */
-async function getUserBanner(user_id: number): Promise<Image | null> {
+async function getUserBanner(user: User): Promise<Image | null> {
+  const url = proxyImageUrl(
+    DroidHelper.isRXUser(user)
+      ? `https://v4rx.me/user/banner/${user.id}.png/`
+      : `https://new.osudroid.moe/api2/frontend/banner/userid/${user.id}`,
+  );
+
   try {
-    const response = await fetch(`https://new.osudroid.moe/api2/frontend/banner/userid/${user_id}`);
+    const response = await fetch(url);
     if (!response.ok) return null;
 
     const content_type = response.headers.get('content-type') ?? '';
-    if (!content_type.startsWith('imagez/')) return null;
+    if (!content_type.startsWith('image/')) return null;
 
     return await loadImage(await response.arrayBuffer());
   } catch {
@@ -130,7 +184,7 @@ async function getModIcon(mod: string) {
   return pending;
 }
 
-export async function render(user: DroidUser, beatmaps?: MapInfo[], options?: DroidCardOptions) {
+export async function render(user: User, options?: DroidCardOptions) {
   await registerFonts();
 
   // init canvas
@@ -141,7 +195,7 @@ export async function render(user: DroidUser, beatmaps?: MapInfo[], options?: Dr
   const avatar = await loadImage(user.avatar_url);
 
   // get banner, if the user has one and the caller wants it included
-  const banner = options?.includeBanner === false ? null : await getUserBanner(user.id);
+  const banner = options?.includeBanner === false ? null : await getUserBanner(user);
 
   // get accent color and saturation index, preferring the banner over the avatar
   const { accent, saturation_index } = await ColorHelper.getAccentColorInfo(banner ?? avatar);
@@ -236,14 +290,14 @@ export async function render(user: DroidUser, beatmaps?: MapInfo[], options?: Dr
 
   ctx.fillText(user.username, 470, 100);
 
-  // draw flag and country
-  ctx.drawImage(flag, 470, 239, 80, 80);
+  // draw server icon and name below the username
+  const rx_user = DroidHelper.isRXUser(user);
+  const server_name = rx_user ? 'osudroid!relax' : 'osu!droid';
+  const server_icon = await loadImage(assetPath('./icons/server', rx_user ? 'osudroid!relax.webp' : 'osu!droid.webp'));
+  ctx.drawImage(server_icon, 470, 239, 80, 80);
   ctx.fillStyle = '#FFFFFF';
   ctx.font = '64px Subtitle';
-  const country = user.country
-    ? new Intl.DisplayNames(['en'], { type: 'region' }).of(user.country.toUpperCase())
-    : 'Unknown';
-  ctx.fillText(country || 'Unknown', 580, 250);
+  ctx.fillText(server_name, 580, 250);
 
   // draw rectangle of ranks and pp
   const ranking_x = 80;
@@ -512,11 +566,11 @@ export async function render(user: DroidUser, beatmaps?: MapInfo[], options?: Dr
   }
   ctx.restore();
 
-  const scores = user.scores.best.slice(0, 3);
+  const scores = DroidHelper.getBestScores(user).slice(0, 3);
 
   // Resolve beatmaps and covers up front so their network requests run in
   // parallel instead of one at a time while drawing.
-  const score_maps = await Promise.all(scores.map((score) => resolveBeatmap(score, beatmaps)));
+  const score_maps = await Promise.all(scores.map((score) => resolveBeatmap(score)));
   await Promise.all(score_maps.map((map) => getBeatmapCover(map)));
 
   const score_x = 1000;
@@ -558,8 +612,8 @@ export async function render(user: DroidUser, beatmaps?: MapInfo[], options?: Dr
 
     // card background, holding the beatmap cover
     const card_radius = cover_radii[index]!;
-    const map_info = score_maps[index] ?? null;
-    const cover = await getBeatmapCover(map_info);
+    const map_summary = score_maps[index] ?? null;
+    const cover = await getBeatmapCover(map_summary);
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(card_x, row_y, card_width, score_height, card_radius);
@@ -606,7 +660,7 @@ export async function render(user: DroidUser, beatmaps?: MapInfo[], options?: Dr
     const score_rank_icon = await loadImage(rank_image_path);
 
     // pp and accuracy, right aligned
-    const pp_text = `${Math.round(score.pp!).toLocaleString('en-US')}pp`;
+    const pp_text = `${Math.round(score.pp ?? 0).toLocaleString('en-US')}pp`;
 
     const accuracy = score.accuracy.value * 100;
     const accuracy_text = `${accuracy.toFixed(2)}%`;
@@ -629,8 +683,8 @@ export async function render(user: DroidUser, beatmaps?: MapInfo[], options?: Dr
     }
 
     // beatmap title and difficulty
-    const title = map_info?.title!;
-    const version = map_info?.version!;
+    const title = map_summary?.title ?? '';
+    const version = map_summary?.version ?? '';
     ctx.save();
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';

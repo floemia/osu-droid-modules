@@ -44,6 +44,14 @@ export interface CardPlatform {
   beatmapCoverUrl(beatmapSetId: number): string;
 
   /**
+   * Rewrites an external image URL so it can be loaded from the current platform.
+   *
+   * Some hosts do not send CORS headers, so the browser platform proxies them.
+   * The Node.js platform returns the URL unchanged.
+   */
+  proxyImageUrl(url: string): string;
+
+  /**
    * Whether the official osu! API can be used from this platform.
    */
   canUseOsuApi: boolean;
@@ -97,6 +105,10 @@ export function assetPath(...parts: string[]): string {
 
 export function beatmapCoverUrl(beatmapSetId: number): string {
   return getPlatform().beatmapCoverUrl(beatmapSetId);
+}
+
+export function proxyImageUrl(url: string): string {
+  return getPlatform().proxyImageUrl(url);
 }
 
 export function registerFonts(): Promise<void> {

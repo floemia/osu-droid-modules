@@ -13,7 +13,14 @@ export default defineConfig({
     },
   },
   optimizeDeps: {
-    include: ['@floemia/osu-droid-api', '@floemia/osu-droid-base', '@floemia/osu-droid-tools', '@rian8337/osu-base'],
+    include: [
+      '@floemia/osu-droid-api',
+      '@floemia/osu-droid-base',
+      '@floemia/osu-droid-rx-api',
+      '@floemia/osu-droid-rx-tools',
+      '@floemia/osu-droid-tools',
+      '@rian8337/osu-base',
+    ],
   },
   build: {
     outDir: resolve(__dirname, '../dist-web'),
@@ -22,7 +29,7 @@ export default defineConfig({
       // The workspace packages are linked into node_modules and are therefore
       // resolved to their real paths, outside of `node_modules`. They are
       // published as CommonJS, so Rollup needs to transform them explicitly.
-      include: [/node_modules/, /[\\/]packages[\\/]osu-droid-(api|base|tools)[\\/]/],
+      include: [/node_modules/, /[\\/]packages[\\/]osu-droid-(api|base|rx-api|rx-tools|tools)[\\/]/],
     },
   },
 });

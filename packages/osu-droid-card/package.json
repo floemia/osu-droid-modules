@@ -36,10 +36,11 @@
   },
   "dependencies": {
     "@floemia/osu-droid-base": "^1.3.3",
+    "@floemia/osu-droid-rx-tools": "^1.5.2",
     "@floemia/osu-droid-tools": "^1.5.2",
     "@rian8337/osu-base": "^4.0.0-beta.103"
   },
-  "gitHead": "d74c430e9ee97ba6f6c0300fcdcc1f00ac653dd2",
+  "gitHead": "79b3dc90625d73a1d49161eb8763eb857c69577f",
   "devDependencies": {
     "vite": "^7.3.8"
   }

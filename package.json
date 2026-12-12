@@ -4,7 +4,7 @@
     "build": "lerna run build",
     "publish": "lerna publish",
     "format": "prettier --write \"packages/**/*.ts\"",
-    "update-packages": "lerna run update-pp --scope='{@floemia/osu-droid-tools,@floemia/osu-droid-base}'",
+    "update-packages": "lerna run update-pp --scope='{@floemia/osu-droid-tools,@floemia/osu-droid-rx-tools,@floemia/osu-droid-base}'",
     "format:check": "prettier --check \"packages/**/*.ts\""
   },
   "devDependencies": {
@@ -19,6 +19,7 @@
   "workspaces": [
     "packages/osu-droid-rx-api",
     "packages/osu-droid-api",
+    "packages/osu-droid-rx-tools",
     "packages/osu-droid-tools",
     "packages/osu-droid-base",
     "packages/osu-droid-card"

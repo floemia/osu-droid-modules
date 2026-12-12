@@ -8,4 +8,9 @@ export interface DroidCardOptions {
    * Defaults to `true`.
    */
   includeBanner?: boolean;
+
+  /**
+   * The server to pull the user data from. Defaults to main.
+   */
+  server?: 'main' | 'rx';
 }

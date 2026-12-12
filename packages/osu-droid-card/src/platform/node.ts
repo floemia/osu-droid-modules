@@ -30,6 +30,10 @@ export const nodePlatform: CardPlatform = {
     return `https://assets.ppy.sh/beatmaps/${beatmapSetId}/covers/cover.jpg`;
   },
 
+  proxyImageUrl(url) {
+    return url;
+  },
+
   registerFonts() {
     fontsRegistered ??= Promise.resolve().then(() => {
       GlobalFonts.registerFromPath(path.join(assets, './fonts/SF-Pro-Rounded-Heavy.otf'), 'Title');

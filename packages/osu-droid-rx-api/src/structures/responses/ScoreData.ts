@@ -14,6 +14,11 @@ export interface ScoreData {
   bmap: BeatmapData;
 
   /**
+   * The `Date` the score was set at, in milliseconds since the Unix epoch.
+   */
+  date: number;
+
+  /**
    * Whether the score is a full combo or not.
    */
   fc: boolean | null;

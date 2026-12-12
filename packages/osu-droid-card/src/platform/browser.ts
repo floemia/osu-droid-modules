@@ -19,6 +19,23 @@ function createCanvas(width: number, height: number): Canvas {
 }
 
 /**
+ * Proxies images from hosts that do not send CORS headers, so they can be drawn
+ * into a canvas without tainting it.
+ */
+function proxyImageUrl(url: string): string {
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname == 'v4rx.me' && /^\/user\/(?:avatar|banner)\//.test(parsed.pathname)) {
+      return `https://images.weserv.nl/?url=${encodeURIComponent(parsed.host + parsed.pathname)}`;
+    }
+  } catch {
+    // Not an absolute URL; leave it alone.
+  }
+
+  return url;
+}
+
+/**
  * Gives an SVG explicit dimensions based on its viewBox.
  *
  * Firefox rasterizes SVGs that only declare a viewBox at the wrong aspect
@@ -50,10 +67,10 @@ async function loadImage(source: ImageSource): Promise<Image> {
   let url: string;
 
   if (typeof source == 'string') {
-    url = source;
+    url = proxyImageUrl(source);
 
-    if (/^https?:/i.test(source) && /\.svg(?:[?#]|$)/i.test(source)) {
-      const svg = await fetch(source)
+    if (/^https?:/i.test(url) && /\.svg(?:[?#]|$)/i.test(url)) {
+      const svg = await fetch(url)
         .then((response) => (response.ok ? response.text() : undefined))
         .catch(() => undefined);
 
@@ -176,6 +193,8 @@ export const browserPlatform: CardPlatform = {
       `assets.ppy.sh/beatmaps/${beatmapSetId}/covers/cover.jpg`,
     )}`;
   },
+
+  proxyImageUrl,
 
   canUseOsuApi: false,
 

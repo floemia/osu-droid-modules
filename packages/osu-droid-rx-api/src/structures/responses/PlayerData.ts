@@ -74,8 +74,10 @@ export interface PlayerData {
 
   /**
    * The online status of the player.
+   *
+   * `null` when the player's online status is unknown.
    */
-  online: boolean;
+  online: boolean | null;
 
   /**
    * The prefix of the player's name.

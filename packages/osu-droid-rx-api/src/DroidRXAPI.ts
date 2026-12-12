@@ -34,8 +34,16 @@ export abstract class DroidRXAPI {
       if (response.status == 404) return undefined;
       else throw new Error(`${response.status} ${response.statusText}`);
     }
-    const json = (await response.json()) as RelaxResponse;
-    return json.data;
+    const text = await response.text();
+
+    try {
+      const json = JSON.parse(text) as RelaxResponse;
+      return json.data;
+    } catch {
+      const trimmed = text.trim();
+      if (trimmed == '' || /^FAILED\b/i.test(trimmed)) return undefined;
+      throw new Error(`Invalid JSON response: ${trimmed.slice(0, 200)}`);
+    }
   }
 
   private static validateUser(user: number | string): void {
@@ -58,12 +66,9 @@ export abstract class DroidRXAPI {
    * **(VERY SLOW)** Requests a beatmap's leaderboard. (`/beatmap_leaderboard`)
    * @param map The ID of the beatmap or its MD5 hash.
    */
-  static async getMapLeaderboard(map: number | string): Promise<any | undefined> {
+  static async getMapLeaderboard(map: number | string): Promise<ScoreData[] | undefined> {
     const suffix = '/beatmap_leaderboard/' + (typeof map == 'number' ? `?bid=${map}` : `?md5=${map}`);
-    const response = await this.call(suffix);
-    if (!response) return undefined;
-    const json = await response.json();
-    return json.data as any;
+    return this.call(suffix) as Promise<ScoreData[] | undefined>;
   }
 
   /**
@@ -81,10 +86,16 @@ export abstract class DroidRXAPI {
    * @param user The user's ID.
    * @param limit The limit of scores to fetch. Defaults to 50.
    */
-  static async getRecentScores(user: number, limit: number = 50): Promise<ScoreData[] | undefined> {
+  static async getRecentScores(user: number, limit: number = 50): Promise<ScoreData[]> {
     this.validateLimit(limit);
     const suffix = `/get_scores/?id=${user}` + (limit ? `&limit=${limit}` : '');
-    return this.call(suffix);
+
+    try {
+      return (await this.call(suffix)) ?? [];
+    } catch (error) {
+      if (error instanceof Error && /^500 /.test(error.message)) return [];
+      throw error;
+    }
   }
 
   /**
@@ -92,10 +103,16 @@ export abstract class DroidRXAPI {
    * @param user The user's ID.
    * @param limit The limit of scores to fetch. Defaults to 100.
    */
-  static async getTopScores(user: number, limit: number = 100): Promise<ScoreData[] | undefined> {
+  static async getTopScores(user: number, limit: number = 100): Promise<ScoreData[]> {
     this.validateLimit(limit, 100);
     const suffix = `/top_scores/?id=${user}` + (limit ? `&limit=${limit}` : '');
-    return this.call(suffix);
+
+    try {
+      return (await this.call(suffix)) ?? [];
+    } catch (error) {
+      if (error instanceof Error && /^500 /.test(error.message)) return [];
+      throw error;
+    }
   }
 
   /**
