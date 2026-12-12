@@ -18,6 +18,30 @@ function createCanvas(width: number, height: number): Canvas {
   return canvas as unknown as Canvas;
 }
 
+/**
+ * Gives an SVG explicit dimensions based on its viewBox.
+ *
+ * Firefox rasterizes SVGs that only declare a viewBox at the wrong aspect
+ * ratio, which makes flags look squashed. Declaring the size avoids that.
+ */
+function sizeSvg(svg: string): string {
+  const tag = /<svg\b[^>]*>/i.exec(svg)?.[0];
+  if (!tag || (/\bwidth\s*=/.test(tag) && /\bheight\s*=/.test(tag))) return svg;
+
+  const viewBox = /viewBox\s*=\s*["']([^"']+)["']/i.exec(tag)?.[1];
+  if (!viewBox) return svg;
+
+  const sizes = viewBox
+    .trim()
+    .split(/[\s,]+/)
+    .map(Number);
+  const width = sizes[2];
+  const height = sizes[3];
+  if (!width || !height || width < 0 || height < 0) return svg;
+
+  return svg.replace(tag, `<svg width="${width}" height="${height}"${tag.slice(4)}`);
+}
+
 async function loadImage(source: ImageSource): Promise<Image> {
   const image = new window.Image();
   image.crossOrigin = 'anonymous';
@@ -27,6 +51,17 @@ async function loadImage(source: ImageSource): Promise<Image> {
 
   if (typeof source == 'string') {
     url = source;
+
+    if (/^https?:/i.test(source) && /\.svg(?:[?#]|$)/i.test(source)) {
+      const svg = await fetch(source)
+        .then((response) => (response.ok ? response.text() : undefined))
+        .catch(() => undefined);
+
+      if (svg) {
+        objectUrl = URL.createObjectURL(new Blob([sizeSvg(svg)], { type: 'image/svg+xml' }));
+        url = objectUrl;
+      }
+    }
   } else if (typeof Blob !== 'undefined' && source instanceof Blob) {
     objectUrl = URL.createObjectURL(source);
     url = objectUrl;
