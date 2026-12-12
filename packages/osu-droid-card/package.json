@@ -7,7 +7,7 @@
   "types": "dist/index.d.ts",
   "scripts": {
     "build": "tsdown src/index.ts --clean",
-    "dev:web": "vite --config web/vite.config.ts",
+    "dev:web": "vite --config web/vite.config.ts --host",
     "build:web": "vite build --config web/vite.config.ts",
     "preview:web": "vite preview --config web/vite.config.ts",
     "typecheck:web": "tsc -p web/tsconfig.json --noEmit"
@@ -39,7 +39,7 @@
     "@floemia/osu-droid-tools": "^1.5.0",
     "@rian8337/osu-base": "^4.0.0-beta.103"
   },
-  "gitHead": "d179ef59231185472ab447766872a62192b016df",
+  "gitHead": "c0e7847c1b9656fddbfddbaebb92c784b5ae014f",
   "devDependencies": {
     "vite": "^7.3.8"
   }
