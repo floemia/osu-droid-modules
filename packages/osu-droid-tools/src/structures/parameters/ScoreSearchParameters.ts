@@ -55,4 +55,5 @@ export interface MapLeaderboardParameters extends Omit<ScoreSearchParameters, 'b
    * If present, it will include this user's personal best score.
    */
   user: DroidUser | number;
+
 }

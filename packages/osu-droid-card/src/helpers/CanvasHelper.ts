@@ -1,10 +1,4 @@
-import {
-  SKRSContext2D,
-  Image,
-  Canvas,
-  loadImage,
-  createCanvas,
-} from "@napi-rs/canvas";
+import { createCanvas, loadImage, toImage, type Canvas, type ImageSource, type SKRSContext2D } from '../platform';
 export abstract class CanvasHelper {
   /**
    * Draws an image with rounded corners onto a canvas context.
@@ -19,7 +13,7 @@ export abstract class CanvasHelper {
    */
   static drawRoundedImage(
     ctx: SKRSContext2D,
-    image: Image | any,
+    image: any,
     x: number,
     y: number,
     width: number,
@@ -82,29 +76,21 @@ export abstract class CanvasHelper {
       throw new Error(`Invalid country code: "${countryCode}"`);
     }
 
-    const codepoints = [...code]
-      .map((char) => (0x1f1e6 + char.charCodeAt(0) - 0x41).toString(16))
-      .join("-");
+    const codepoints = [...code].map((char) => (0x1f1e6 + char.charCodeAt(0) - 0x41).toString(16)).join('-');
 
-    const flag = await loadImage(
-      `https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/${codepoints}.svg`,
-    );
+    const flag = await loadImage(`https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/${codepoints}.svg`);
 
     const canvas = createCanvas(size, size);
-    canvas.getContext("2d").drawImage(flag, 0, 0, size, size);
+    canvas.getContext('2d').drawImage(flag, 0, 0, size, size);
 
     return canvas;
   }
 
-  static async tintImage(
-    source: string | Buffer | Image,
-    hex_color: string,
-    intensity: number,
-  ): Promise<Canvas> {
-    const img = source instanceof Image ? source : await loadImage(source);
+  static async tintImage(source: ImageSource, hex_color: string, intensity: number): Promise<Canvas> {
+    const img = await toImage(source);
 
     const canvas = createCanvas(img.width, img.height);
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext('2d');
 
     ctx.drawImage(img, 0, 0);
 
@@ -114,9 +100,9 @@ export abstract class CanvasHelper {
       const alpha = Math.min(Math.max(intensity, 0), 1);
       ctx.globalAlpha = alpha;
 
-      ctx.globalCompositeOperation = "source-atop";
+      ctx.globalCompositeOperation = 'source-atop';
 
-      ctx.fillStyle = hex_color.startsWith("#") ? hex_color : `#${hex_color}`;
+      ctx.fillStyle = hex_color.startsWith('#') ? hex_color : `#${hex_color}`;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       ctx.restore();

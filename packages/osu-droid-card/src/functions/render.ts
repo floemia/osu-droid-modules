@@ -1,16 +1,21 @@
 import { DroidScore, DroidUser } from '@floemia/osu-droid-tools';
-import { createCanvas, GlobalFonts, Image, loadImage, SKRSContext2D } from '@napi-rs/canvas';
 import { MapInfo } from '@rian8337/osu-base';
-import path from 'path';
-import { DroidHelper } from '../helpers';
 import { CanvasHelper } from '../helpers/CanvasHelper';
 import { ColorHelper } from '../helpers/ColorHelper';
-import { PathHelper } from '../helpers/PathHelper';
-
-const assets = PathHelper.getAssetsDir();
-
-GlobalFonts.registerFromPath(path.join(assets, './fonts/SF-Pro-Rounded-Heavy.otf'), 'Title');
-GlobalFonts.registerFromPath(path.join(assets, './fonts/SF-Pro-Rounded-Bold.otf'), 'Subtitle');
+import { DroidHelper } from '../helpers/DroidHelper';
+import {
+  assetPath,
+  beatmapCoverUrl,
+  canUseOsuApi,
+  createCanvas,
+  encodeCanvas,
+  loadImage,
+  registerFonts,
+  type Image,
+  type SKRSContext2D,
+} from '../platform';
+import type { DroidCardOptions } from '../structures/DroidCardOptions';
+import { HinaiAPI } from './HinaiAPI';
 
 const map_info_cache = new Map<string, Promise<MapInfo | null>>();
 const map_cover_cache = new Map<number, Promise<Image>>();
@@ -31,11 +36,28 @@ function fitText(ctx: SKRSContext2D, text: string, maxWidth: number): string {
 }
 
 /**
+ * Fetches a beatmap's information, falling back to the mirrored osu! API when
+ * the osu! API is unavailable or no API key is set.
+ */
+async function fetchMapInfo(hash: string): Promise<MapInfo | null> {
+  if (canUseOsuApi()) {
+    try {
+      const map = await MapInfo.getInformation(hash, false);
+      if (map) return map;
+    } catch {
+      // The osu! API is unavailable, e.g. because no API key was set.
+    }
+  }
+
+  return HinaiAPI.getBeatmap(hash);
+}
+
+/**
  * Resolves the beatmap of a score.
  *
  * The beatmap is taken from the score itself or from the passed beatmaps. If
- * neither is available, it is fetched from the osu! API using the score's hash
- * and cached for later renders.
+ * neither is available, it is fetched from the osu! API (or the mirrored osu!
+ * API) using the score's hash and cached for later renders.
  */
 async function resolveBeatmap(score: DroidScore, beatmaps?: MapInfo[]): Promise<MapInfo | null> {
   if (score.map_info) return score.map_info;
@@ -45,7 +67,7 @@ async function resolveBeatmap(score: DroidScore, beatmaps?: MapInfo[]): Promise<
 
   let pending = map_info_cache.get(score.hash);
   if (!pending) {
-    pending = MapInfo.getInformation(score.hash, false);
+    pending = fetchMapInfo(score.hash);
     map_info_cache.set(score.hash, pending);
   }
 
@@ -61,9 +83,7 @@ async function getBeatmapCover(map: MapInfo | null) {
 
   let pending = map_cover_cache.get(set_id);
   if (!pending) {
-    pending = loadImage(`https://assets.ppy.sh/beatmaps/${set_id}/covers/cover.jpg`).catch(() =>
-      loadImage(path.join(assets, './fallback/default-bg@2x.png')),
-    );
+    pending = loadImage(beatmapCoverUrl(set_id)).catch(() => loadImage(assetPath('./fallback/default-bg@2x.png')));
     map_cover_cache.set(set_id, pending);
   }
 
@@ -81,7 +101,7 @@ async function getUserBanner(user_id: number): Promise<Image | null> {
     const content_type = response.headers.get('content-type') ?? '';
     if (!content_type.startsWith('image/')) return null;
 
-    return await loadImage(Buffer.from(await response.arrayBuffer()));
+    return await loadImage(await response.arrayBuffer());
   } catch {
     return null;
   }
@@ -98,7 +118,7 @@ async function getModIcon(mod: string) {
       const rate = mod.match(/\b(\d+(?:\.\d+)?)(?=x\b)/)![1]!;
       icon_path += './CS/' + rate.replace('.', '') + '.png';
     } else icon_path += `./${mod}.png`;
-    icon_path = path.join(assets, './icons/mods', icon_path);
+    icon_path = assetPath('./icons/mods', icon_path);
 
     pending = loadImage(icon_path);
     mod_icon_cache.set(mod, pending);
@@ -107,7 +127,9 @@ async function getModIcon(mod: string) {
   return pending;
 }
 
-export async function render(user: DroidUser, beatmaps?: MapInfo[]) {
+export async function render(user: DroidUser, beatmaps?: MapInfo[], options?: DroidCardOptions) {
+  await registerFonts();
+
   // init canvas
   const canvas = createCanvas(2000, 1080);
   const ctx = canvas.getContext('2d');
@@ -115,15 +137,15 @@ export async function render(user: DroidUser, beatmaps?: MapInfo[]) {
   // get avatar
   const avatar = await loadImage(user.avatar_url);
 
-  // get banner, if the user has one
-  const banner = await getUserBanner(user.id);
+  // get banner, if the user has one and the caller wants it included
+  const banner = options?.includeBanner === false ? null : await getUserBanner(user.id);
 
   // get accent color and saturation index, preferring the banner over the avatar
   const { accent, saturation_index } = await ColorHelper.getAccentColorInfo(banner ?? avatar);
 
   // get bg
   const bg = await CanvasHelper.tintImage(
-    path.join(assets, './background/background2.png'),
+    assetPath('./background/background2.png'),
     ColorHelper.adjustSaturation(ColorHelper.adjustBrightness(accent, -95), 75 * saturation_index),
     0.5,
   );
@@ -134,7 +156,7 @@ export async function render(user: DroidUser, beatmaps?: MapInfo[]) {
   // get user country flag
   const flag = user.country
     ? await CanvasHelper.getFlagImage(user.country)
-    : await loadImage(path.join(assets, './fallback/unknown_flag.png'));
+    : await loadImage(assetPath('./fallback/unknown_flag.png'));
 
   // draw background
   ctx.drawImage(bg, 0, 0, canvas.width, canvas.height);
@@ -243,7 +265,7 @@ export async function render(user: DroidUser, beatmaps?: MapInfo[]) {
   //   ranking_radius,
   // );
   // get earth emoji
-  const earth = await loadImage(path.join(assets, './icons/earth.png'));
+  const earth = await loadImage(assetPath('./icons/earth.png'));
 
   // rank display
   // (earth emoji) #(global rank) | (country icon) #(country rank)
@@ -370,7 +392,7 @@ export async function render(user: DroidUser, beatmaps?: MapInfo[]) {
   //   rating_radius,
   // );
 
-  const rating_icon = await loadImage(path.join(assets, `./icons/ranks/${rating}.png`));
+  const rating_icon = await loadImage(assetPath(`./icons/ranks/${rating}.png`));
   const rating_glow = await ColorHelper.getDominantColor(rating_icon);
   const rating_icon_size = 240;
   const rating_icon_x = rating_x + (rating_width - rating_icon_size) / 2;
@@ -484,6 +506,12 @@ export async function render(user: DroidUser, beatmaps?: MapInfo[]) {
   ctx.restore();
 
   const scores = user.scores.best.slice(0, 3);
+
+  // Resolve beatmaps and covers up front so their network requests run in
+  // parallel instead of one at a time while drawing.
+  const score_maps = await Promise.all(scores.map((score) => resolveBeatmap(score, beatmaps)));
+  await Promise.all(score_maps.map((map) => getBeatmapCover(map)));
+
   const score_x = 1000;
   const score_y = ranking_y;
   const step = 187;
@@ -523,7 +551,7 @@ export async function render(user: DroidUser, beatmaps?: MapInfo[]) {
 
     // card background, holding the beatmap cover
     const card_radius = cover_radii[index]!;
-    const map_info = await resolveBeatmap(score, beatmaps);
+    const map_info = score_maps[index] ?? null;
     const cover = await getBeatmapCover(map_info);
     ctx.save();
     ctx.beginPath();
@@ -567,7 +595,7 @@ export async function render(user: DroidUser, beatmaps?: MapInfo[]) {
     ctx.restore();
 
     // score rank image
-    const rank_image_path = path.join(assets, './icons/ranks', `${score.rank}.png`);
+    const rank_image_path = assetPath('./icons/ranks', `${score.rank}.png`);
     const score_rank_icon = await loadImage(rank_image_path);
 
     // pp and accuracy, right aligned
@@ -644,7 +672,7 @@ export async function render(user: DroidUser, beatmaps?: MapInfo[]) {
     ctx.restore();
   }
 
-  return canvas.encode('png');
+  return encodeCanvas(canvas);
 }
 
 // export async function renderCustomSpeedMod() {

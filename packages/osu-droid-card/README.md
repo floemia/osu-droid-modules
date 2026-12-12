@@ -1,10 +1,12 @@
 # osu-droid-card
 
+### [try the website!](https://floemia.github.io/osu-droid-modules/osu-droid-card)
+
 generate a profile card from an osu!droid user with the help of [@floemia/osu-droid-tools](../osu-droid-tools/)!
 
 ## requirements
 
-- an osu!api v1 key. request one [here](https://osu.ppy.sh/home/account/edit#legacy-api). the requested beatmaps are cached internally to avoid unnecesary requests.
+- optionally, an osu!api v1 key. request one [here](https://osu.ppy.sh/home/account/edit#legacy-api).
 
 ## installation
 
@@ -26,6 +28,9 @@ OsuAPIRequestBuilder.setAPIKey(process.env.OSU_API_KEY);
 // .create() accepts number (uid) | string (username) | DroidUser
 const user = 177955 || 'floemiauwu' || (await DroidUser.get(177955));
 const buffer = await DroidCard.create(user);
+
+// the banner can be omitted with the third argument
+const withoutBanner = await DroidCard.create(user, undefined, { includeBanner: false });
 
 writeFileSync(`${user.id}.png`, buffer);
 ```

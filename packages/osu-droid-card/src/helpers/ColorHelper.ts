@@ -1,4 +1,4 @@
-import { createCanvas, Image, loadImage } from '@napi-rs/canvas';
+import { createCanvas, toImage, type ImageSource } from '../platform';
 
 /**
  * Color information derived from an image.
@@ -31,11 +31,11 @@ export abstract class ColorHelper {
    * Retrieves the dominant color from an image.
    * @param source URL or buffer of the image.
    */
-  static async getDominantColor(source: string | Image | ArrayBufferLike | Buffer<ArrayBufferLike>): Promise<string> {
+  static async getDominantColor(source: ImageSource): Promise<string> {
     const canvas = createCanvas(1, 1);
     const ctx = canvas.getContext('2d');
     try {
-      const image = await loadImage(source);
+      const image = await toImage(source);
       ctx.drawImage(image, 0, 0, 1, 1);
 
       const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
@@ -54,9 +54,7 @@ export abstract class ColorHelper {
    * Saturation is only increased in proportion to how saturated the image already is.
    * @param source URL or buffer of the image.
    */
-  static async getAccentColorInfo(
-    source: string | Image | ArrayBufferLike | Buffer<ArrayBufferLike>,
-  ): Promise<AccentColorInfo> {
+  static async getAccentColorInfo(source: ImageSource): Promise<AccentColorInfo> {
     let color = await this.getDominantColor(source);
     const saturation_index = this.getSaturationIndex(color);
 
@@ -79,7 +77,7 @@ export abstract class ColorHelper {
    * Saturation is only increased in proportion to how saturated the image already is.
    * @param source URL or buffer of the image.
    */
-  static async getAccentColor(source: string | Image | ArrayBufferLike | Buffer<ArrayBufferLike>): Promise<string> {
+  static async getAccentColor(source: ImageSource): Promise<string> {
     return (await this.getAccentColorInfo(source)).accent;
   }
 

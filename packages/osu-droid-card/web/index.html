@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="%BASE_URL%" />
+    <meta name="theme-color" content="#111111" />
+    <title>osu!droid card</title>
+  </head>
+  <body>
+    <main class="app">
+      <h1>osu!droid profile card generator</h1>
+
+      <form id="card-form" class="card-form">
+        <label for="user">uid or username</label>
+        <input id="user" name="user" type="text" autocomplete="off" required />
+
+        <hr class="separator" />
+
+        <details class="options">
+          <summary>options</summary>
+          <div class="options-panel">
+            <label class="checkbox" for="include-banner">
+              <input id="include-banner" name="include-banner" type="checkbox" checked />
+              display banner at top
+            </label>
+
+            <label for="api-key">osu!api v1 key <span class="optional">(optional)</span></label>
+            <input id="api-key" name="api-key" type="password" autocomplete="off" />
+          </div>
+        </details>
+
+        <button type="submit">generate card</button>
+      </form>
+
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+
+      <section id="result" class="result" hidden>
+        <img id="card" alt="osu!droid profile card" />
+        <a id="download" class="download" download>download png</a>
+      </section>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
