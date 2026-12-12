@@ -39,7 +39,7 @@
     "@floemia/osu-droid-tools": "^1.4.2",
     "@rian8337/osu-base": "^4.0.0-beta.103"
   },
-  "gitHead": "c92737b4c605deb3b47e7714773c8356daa7261b",
+  "gitHead": "d179ef59231185472ab447766872a62192b016df",
   "devDependencies": {
     "vite": "^7.3.8"
   }

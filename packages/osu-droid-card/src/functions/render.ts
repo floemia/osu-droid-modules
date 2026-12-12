@@ -102,7 +102,7 @@ async function getUserBanner(user_id: number): Promise<Image | null> {
     if (!response.ok) return null;
 
     const content_type = response.headers.get('content-type') ?? '';
-    if (!content_type.startsWith('image/')) return null;
+    if (!content_type.startsWith('imagez/')) return null;
 
     return await loadImage(await response.arrayBuffer());
   } catch {
@@ -645,11 +645,11 @@ export async function render(user: DroidUser, beatmaps?: MapInfo[], options?: Dr
     let mod_x = card_x + card_padding;
 
     // i mean rv6 is nottttt a *mod* per se.............. right??
-    const ordered_mods = score.mods
+    let ordered_mods = score.mods
       .toString()
       .split(',')
       .filter((m) => m != 'RV6');
-    if (ordered_mods.length == 0) ordered_mods.push('NM');
+    if (ordered_mods.length == 0 || ordered_mods[0] == '') ordered_mods = ['NM'];
     for (const mod of ordered_mods) {
       if (mod_x + mod_icon_size > card_x + card_padding + title_max_width) {
         break;
