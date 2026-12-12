@@ -395,9 +395,13 @@ export async function render(user: DroidUser, beatmaps?: MapInfo[], options?: Dr
   //   rating_radius,
   // );
 
-  const rating_icon = await loadImage(assetPath(`./icons/ranks/${rating}.png`));
-  const rating_glow = await ColorHelper.getDominantColor(rating_icon);
   const rating_icon_size = 240;
+  const rating_icon = resizeImage(
+    await loadImage(assetPath(`./icons/ranks/${rating}.png`)),
+    rating_icon_size,
+    rating_icon_size,
+  );
+  const rating_glow = await ColorHelper.getDominantColor(rating_icon);
   const rating_icon_x = rating_x + (rating_width - rating_icon_size) / 2;
   const rating_icon_y = rating_y + (rating_height - rating_icon_size) / 2 + 10;
 
@@ -620,7 +624,8 @@ export async function render(user: DroidUser, beatmaps?: MapInfo[], options?: Dr
     ctx.restore();
 
     if (score_rank_icon) {
-      ctx.drawImage(score_rank_icon, rank_icon_x, row_middle - rank_icon_size / 2, rank_icon_size, rank_icon_size);
+      const rank_icon = resizeImage(score_rank_icon, rank_icon_size, rank_icon_size);
+      ctx.drawImage(rank_icon, rank_icon_x, row_middle - rank_icon_size / 2, rank_icon_size, rank_icon_size);
     }
 
     // beatmap title and difficulty
