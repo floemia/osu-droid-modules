@@ -72,6 +72,48 @@ function registerFonts(): Promise<void> {
   return fontsRegistered;
 }
 
+function resizeImage(image: Image, width: number, height: number): Image {
+  const element = image as unknown as HTMLImageElement;
+  const sourceWidth = element.naturalWidth || element.width;
+  const sourceHeight = element.naturalHeight || element.height;
+
+  if (!sourceWidth || !sourceHeight) return image;
+
+  // Copy at full resolution first. Some browsers otherwise decode the image
+  // directly at the destination size, which makes small icons look aliased.
+  let result = document.createElement('canvas');
+  result.width = sourceWidth;
+  result.height = sourceHeight;
+  result.getContext('2d')!.drawImage(image as unknown as CanvasImageSource, 0, 0);
+
+  // Halve in steps until close to the target, then do one final resize. A
+  // single large downscale (such as 512px to 44px) produces jagged edges in
+  // browsers whose drawImage filtering is optimized for speed.
+  while (result.width >= width * 2 && result.height >= height * 2) {
+    const next = document.createElement('canvas');
+    next.width = Math.max(width, Math.round(result.width / 2));
+    next.height = Math.max(height, Math.round(result.height / 2));
+
+    const context = next.getContext('2d')!;
+    context.imageSmoothingEnabled = true;
+    context.drawImage(result, 0, 0, next.width, next.height);
+    result = next;
+  }
+
+  if (result.width !== width || result.height !== height) {
+    const final = document.createElement('canvas');
+    final.width = width;
+    final.height = height;
+
+    const context = final.getContext('2d')!;
+    context.imageSmoothingEnabled = true;
+    context.drawImage(result, 0, 0, width, height);
+    result = final;
+  }
+
+  return result as unknown as Image;
+}
+
 async function encodeCanvas(canvas: Canvas): Promise<Uint8Array> {
   const blob = await new Promise<Blob>((resolve, reject) => {
     (canvas as unknown as HTMLCanvasElement).toBlob(
@@ -90,6 +132,8 @@ export const browserPlatform: CardPlatform = {
   createCanvas,
 
   loadImage,
+
+  resizeImage,
 
   assetPath(...parts) {
     return assetUrl(...parts);

@@ -26,6 +26,14 @@ export interface CardPlatform {
   loadImage(source: ImageSource): Promise<Image>;
 
   /**
+   * Prepares an image for drawing at a small destination size.
+   *
+   * Implementations may rely on their native image scaler, in which case the
+   * image is returned unchanged.
+   */
+  resizeImage(image: Image, width: number, height: number): Image;
+
+  /**
    * Resolves a path relative to the package's assets directory.
    */
   assetPath(...parts: string[]): string;
@@ -77,6 +85,10 @@ export function createCanvas(width: number, height: number): Canvas {
 
 export function loadImage(source: ImageSource): Promise<Image> {
   return getPlatform().loadImage(source);
+}
+
+export function resizeImage(image: Image, width: number, height: number): Image {
+  return getPlatform().resizeImage(image, width, height);
 }
 
 export function assetPath(...parts: string[]): string {

@@ -11,11 +11,14 @@ import {
   encodeCanvas,
   loadImage,
   registerFonts,
+  resizeImage,
   type Image,
   type SKRSContext2D,
 } from '../platform';
 import type { DroidCardOptions } from '../structures/DroidCardOptions';
 import { HinaiAPI } from './HinaiAPI';
+
+const MOD_ICON_SIZE = 44;
 
 const map_info_cache = new Map<string, Promise<MapInfo | null>>();
 const map_cover_cache = new Map<number, Promise<Image>>();
@@ -120,7 +123,7 @@ async function getModIcon(mod: string) {
     } else icon_path += `./${mod}.png`;
     icon_path = assetPath('./icons/mods', icon_path);
 
-    pending = loadImage(icon_path);
+    pending = loadImage(icon_path).then((image) => resizeImage(image, MOD_ICON_SIZE, MOD_ICON_SIZE));
     mod_icon_cache.set(mod, pending);
   }
 
@@ -636,7 +639,7 @@ export async function render(user: DroidUser, beatmaps?: MapInfo[], options?: Dr
     ctx.fillText(fitText(ctx, version, title_max_width), card_x + card_padding, row_y + 72);
 
     // mod icons, below the difficulty
-    const mod_icon_size = 44;
+    const mod_icon_size = MOD_ICON_SIZE;
     const mod_gap = 8;
     const mod_y = row_y + 111;
     let mod_x = card_x + card_padding;

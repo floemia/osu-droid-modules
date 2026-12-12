@@ -19,6 +19,11 @@ export const nodePlatform: CardPlatform = {
     return loadImage(source as Parameters<typeof loadImage>[0]);
   },
 
+  // Node's canvas implementation already downsamples with high quality.
+  resizeImage(image) {
+    return image;
+  },
+
   assetPath(...parts) {
     return path.join(assets, ...parts);
   },
