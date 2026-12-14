@@ -63,7 +63,7 @@ export abstract class DroidRXAPI {
   }
 
   /**
-   * **(VERY SLOW)** Requests a beatmap's leaderboard. (`/beatmap_leaderboard`)
+   * Requests a beatmap's leaderboard. (`/beatmap_leaderboard`)
    * @param map The ID of the beatmap or its MD5 hash.
    */
   static async getMapLeaderboard(map: number | string): Promise<ScoreData[] | undefined> {
@@ -116,7 +116,7 @@ export abstract class DroidRXAPI {
   }
 
   /**
-   * **(SLOW)** Requests a player's scores in a beatmap (`/get_beatmap_scores`).
+   * Requests a player's scores in a beatmap (`/get_beatmap_scores`).
    * @param user The user's ID.
    * @param map The ID of the beatmap or its MD5 hash.
    */

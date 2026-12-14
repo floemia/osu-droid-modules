@@ -8,12 +8,12 @@ export interface ScoreSearchParameters {
   /**
    * An instance of `DroidRXUser`, their `id` or `username`.
    */
-  user?: DroidRXUser | number | string;
+  user: DroidRXUser | number | string;
 
   /**
-   * The beatmap, if searching by beatmap.
+   * The `MapInfo`, its MD5 hash or its ID.
    */
-  beatmapOrHash?: MapInfo<true> | string;
+  beatmap?: MapInfo | string | number;
 
   /**
    * Order scores by:
@@ -25,11 +25,6 @@ export interface ScoreSearchParameters {
    * Defaults to `pp`.
    */
   order?: 'sid' | 'date' | 'score' | 'pp';
-
-  /**
-   * The current page. Defaults to 0.
-   */
-  page?: number;
 }
 
 /**
@@ -40,19 +35,3 @@ export interface UserScoreSearchParameters extends Omit<ScoreSearchParameters, '
 /**
  * Parameters for requesting a beatmap's leaderboard.
  */
-export interface MapLeaderboardParameters extends Omit<ScoreSearchParameters, 'beatmapOrHash' | 'order' | 'user'> {
-  /**
-   * The beatmap or its MD5 hash.
-   */
-  beatmapOrHash: MapInfo<true> | string;
-
-  /**
-   * Order scores by: `score`, `pp`. Defaults to `score`.
-   */
-  order?: 'score' | 'pp';
-
-  /**
-   * If present, it will include this user's personal best score.
-   */
-  user: DroidRXUser | number;
-}

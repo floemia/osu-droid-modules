@@ -17,7 +17,7 @@ export abstract class DroidCard {
   static async create(user: User | string | number, options?: DroidCardOptions): Promise<Uint8Array> {
     let droid_user: User | undefined;
     if (typeof user == 'string' || typeof user == 'number') {
-      if (options?.server === 'rx') {
+      if (options?.server == 'rx') {
         const rx_user = await DroidRXUser.get(user, false);
         await rx_user?.getTopScores();
         droid_user = rx_user;

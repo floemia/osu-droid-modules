@@ -42,7 +42,7 @@ export class DroidRXScore extends Score {
    */
   beatmap_data: BeatmapData;
 
-  private constructor(input: ScoreCreationParameters, beatmap_data: BeatmapData) {
+  constructor(input: ScoreCreationParameters, beatmap_data: BeatmapData) {
     super(input);
     this.id = input.id!;
     this.uid = input.uid!;
@@ -60,6 +60,7 @@ export class DroidRXScore extends Score {
       {
         uid: user?.id ?? response.player?.id,
         username: user?.username ?? response.player?.username,
+        filename: `${response.bmap.artist} - ${response.bmap.title} (${response.bmap.creator}) [${response.bmap.version}]`,
         id: response.id,
         total_score: response.score,
         pp: response.pp,
@@ -90,7 +91,7 @@ export class DroidRXScore extends Score {
     user: DroidRXUser | number | string,
     highest: 'pp' | 'score' = 'pp',
   ): Promise<DroidRXScore | undefined> {
-    const scores = await DroidRXScore.search({ user, beatmapOrHash: this.hash, order: highest });
+    const scores = await DroidRXScore.search({ user, beatmap: this.hash, order: highest });
     return scores[0];
   }
 
@@ -99,18 +100,18 @@ export class DroidRXScore extends Score {
    * @param params Configuration for the search request. See {@link ScoreSearchParameters}.
    */
   static async search(params: ScoreSearchParameters): Promise<DroidRXScore[]> {
-    const { order = 'pp', page = 0, user, beatmapOrHash } = params;
-    const hasBeatmap = beatmapOrHash instanceof MapInfo;
-    const hash = hasBeatmap ? beatmapOrHash.hash : beatmapOrHash;
+    const { order = 'pp', user, beatmap } = params;
+    const hasBeatmap = beatmap instanceof MapInfo;
+    const hash = hasBeatmap ? beatmap.hash : beatmap;
     const u = user instanceof DroidRXUser ? user.id : user;
 
     let data: ScoreData[] | undefined;
 
     if (hash) {
-      data = u !== undefined ? await DroidRXAPI.userScoresInMap(u, hash) : await DroidRXAPI.getMapLeaderboard(hash);
-    } else if (u !== undefined) {
+      data = u != undefined ? await DroidRXAPI.userScoresInMap(u, hash) : await DroidRXAPI.getMapLeaderboard(hash);
+    } else if (u != undefined) {
       const id = typeof u == 'number' ? u : (await DroidRXAPI.getUser(u))?.id;
-      if (id === undefined) return [];
+      if (id == undefined) return [];
 
       data = order == 'date' ? await DroidRXAPI.getRecentScores(id) : await DroidRXAPI.getTopScores(id);
     } else {
@@ -130,8 +131,6 @@ export class DroidRXScore extends Score {
           return (b.pp ?? 0) - (a.pp ?? 0);
       }
     });
-
-    const page_size = 100;
-    return scores.slice(page * page_size, (page + 1) * page_size);
+    return scores;
   }
 }

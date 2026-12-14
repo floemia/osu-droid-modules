@@ -43,7 +43,7 @@ export class DroidRXUser extends User {
    */
   scores: DroidRXUserScores;
 
-  private constructor(response: PlayerData, scores: DroidRXUserScores) {
+  constructor(response: PlayerData, scores?: DroidRXUserScores) {
     const { id, username, country, prefix, online, stats } = response;
 
     super({
@@ -63,11 +63,12 @@ export class DroidRXUser extends User {
     this.prefix = prefix;
     this.online = online;
     this.ranked_score = stats.rscore;
-    this.scores = scores;
-  }
-
-  static async fromLeaderboardUser(user: LBDroidRXUser): Promise<DroidRXUser> {
-    return (await DroidRXUser.get(user.id)) as DroidRXUser;
+    if (scores) this.scores = scores;
+    else
+      this.scores = {
+        recent: [],
+        best: [],
+      };
   }
 
   /**
@@ -122,70 +123,5 @@ export class DroidRXUser extends User {
     const scores = (await DroidRXAPI.getTopScores(this.id, limit)).map((score) => DroidRXScore.fromAPIResponse(score));
     this.scores.best = scores;
     return scores;
-  }
-}
-
-/**
- * A class representing a user in the relax server's leaderboard.
- *
- * Contains partial information.
- */
-export class LBDroidRXUser {
-  /**
-   * The user's ID.
-   */
-  id: number;
-
-  /**
-   * The user's username.
-   */
-  username: string;
-
-  /**
-   * The user's total playcount.
-   */
-  playcount: number;
-
-  constructor(user: PlayerData) {
-    this.id = user.id;
-    this.username = user.username;
-    this.playcount = user.stats.plays;
-  }
-
-  /**
-   * Converts this instance to a full `DroidRXUser` instance.
-   */
-  async toDroidRXUser(): Promise<DroidRXUser> {
-    return DroidRXUser.fromLeaderboardUser(this);
-  }
-}
-
-/**
- * A class representing a user in the relax server's score leaderboard.
- */
-export class ScoreLBDroidRXUser extends LBDroidRXUser {
-  /**
-   * The user's ranked score.
-   */
-  score: number;
-
-  constructor(user: PlayerData) {
-    super(user);
-    this.score = user.stats.rscore;
-  }
-}
-
-/**
- * A class representing a user in the relax server's performance points leaderboard.
- */
-export class PPLBDroidRXUser extends LBDroidRXUser {
-  /**
-   * The user's total performance points.
-   */
-  pp: number;
-
-  constructor(user: PlayerData) {
-    super(user);
-    this.pp = user.stats.pp;
   }
 }
