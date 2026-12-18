@@ -15,6 +15,11 @@ export interface OverallLeaderboardUser {
   OverallPlaycount: number;
 
   /**
+   * The user's overall accuracy (0.0 - 1.0).
+   */
+  OverallAccuracy: number;
+
+  /**
    * The user's country. [ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2#Officially_assigned_code_elements) compliant.
    */
   Region: string;

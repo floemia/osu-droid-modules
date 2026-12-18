@@ -167,10 +167,16 @@ export class LBDroidUser {
    */
   playcount: number;
 
+  /**
+   * The user's accuracy (0.0 - 1.0)
+   */
+  accuracy: number;
+
   constructor(user: OverallScoreLeaderboardUser | OverallPPLeaderboardUser) {
     this.id = user.UserId;
     this.username = user.Username;
     this.playcount = user.OverallPlaycount;
+    this.accuracy = user.OverallAccuracy;
   }
 
   /**
