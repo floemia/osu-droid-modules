@@ -1,6 +1,6 @@
 {
   "name": "@floemia/osu-droid-card",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "description": "A module that creates a profile card of an osu!droid user.",
   "homepage": "https://github.com/floemia/osu-droid-modules/tree/master/packages/osu-droid-card",
   "main": "dist/index.js",
@@ -35,9 +35,9 @@
     "access": "public"
   },
   "dependencies": {
-    "@floemia/osu-droid-base": "^1.3.3",
-    "@floemia/osu-droid-rx-tools": "^1.6.1",
-    "@floemia/osu-droid-tools": "^1.6.1",
+    "@floemia/osu-droid-base": "^1.6.2",
+    "@floemia/osu-droid-rx-tools": "^1.6.2",
+    "@floemia/osu-droid-tools": "^1.6.2",
     "@rian8337/osu-base": "^4.0.0-beta.103"
   },
   "gitHead": "0f224e01548aba0ec80632a05d86b1d53cf373b6",
